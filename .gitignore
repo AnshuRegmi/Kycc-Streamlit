@@ -1,0 +1,99 @@
+# Virtual Environments
+venv/
+frontend_venv/
+backend_venv/
+env/
+ENV/
+.venv/
+node_modules/
+
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.pyc
+*.pyo
+*.so
+.Python
+*.egg-info/
+dist/
+build/
+
+# Environment variables
+# .env (root compose env - keep tracked)
+.env.local
+.env.*.local
+backend/.env
+!.env.example
+!backend/.env.example
+
+# Process IDs
+*.pid
+
+# Database
+*.db
+*.sqlite3
+dev.db
+alembic.db
+alembic_test.db
+test_run.db
+
+# Inspection scripts (keep in repo)
+!backend/inspect_db.py
+!backend/ingest_data.py
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+.github/
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Logs
+*.log
+server.log
+alembic.log
+
+# Alembic
+alembic/versions/__pycache__/
+
+# Generated Files
+*.json
+!config.json
+!synthetic_mapping.json
+!backend/data/synthetic_profiles.json
+
+# Test artifacts
+.pytest_cache/
+.coverage
+htmlcov/
+TEST_REPORT.md
+
+# Pycache directories
+**/__pycache__/
+
+# Pytest
+.pytest_cache/
+.coverage
+htmlcov/
+
+# React/Vite
+frontend/dist/
+frontend/node_modules/
+frontend/.env
+
+# SQLite
+*.db
+backend/dev.db
+ 
+# Dagster runtime state and logs (not source)
+backend/dagster_home/.nux/
+backend/dagster_home/.telemetry/
+backend/dagster_home/storage/
+backend/dagster_instance/.telemetry/
+backend/dagster_instance/storage/
