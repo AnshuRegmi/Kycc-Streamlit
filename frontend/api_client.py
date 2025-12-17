@@ -62,13 +62,62 @@ class APIClient:
             return MOCK_DATA["health"]
             
         # Parties
+        # Parties
         if "/parties" in endpoint and "/network" in endpoint:
-            return MOCK_DATA["network"]
+            # Dynamic Network Generation
+            try:
+                party_id = int(endpoint.split("/")[-2])
+                
+                # Find root party
+                root_party = next((p for p in MOCK_DATA["parties"] if p["id"] == party_id), None)
+                if not root_party:
+                    return {"error": "Party not found"}
+
+                # Get all relationships for this party (simple depth-1 search for mock)
+                # For a better tree, we could include depth-2, but let's start simple
+                related_edges = []
+                related_party_ids = {party_id}
+                
+                # First level connections
+                for r in MOCK_DATA["relationships"]:
+                    if r["source_party_id"] == party_id or r["target_party_id"] == party_id:
+                        related_edges.append(r)
+                        related_party_ids.add(r["source_party_id"])
+                        related_party_ids.add(r["target_party_id"])
+                
+                # Filter nodes
+                nodes = [p for p in MOCK_DATA["parties"] if p["id"] in related_party_ids]
+                
+                return {
+                    "root_party": root_party,
+                    "nodes": nodes,
+                    "edges": related_edges
+                }
+            except (ValueError, IndexError):
+                return {"error": "Invalid party ID"}
+
         elif "/parties" in endpoint and "/transactions" in endpoint:
             return MOCK_DATA["transactions"]
+            
         elif "/parties" in endpoint and "/credit-score" in endpoint:
-            party_id = endpoint.split("/")[-2]
-            return MOCK_DATA["credit_scores"].get(party_id, {})
+            try:
+                party_id = int(endpoint.split("/")[-2])
+                
+                # Find party
+                party = next((p for p in MOCK_DATA["parties"] if p["id"] == party_id), None)
+                
+                # Get score
+                score = MOCK_DATA["credit_scores"].get(str(party_id), {})
+                
+                if party:
+                    return {
+                        "party": party,
+                        "credit_score": score
+                    }
+                return {"error": "Party not found"}
+            except (ValueError, IndexError):
+                 return {"error": "Invalid party ID"}
+
         elif "/parties" in endpoint and not endpoint.endswith("/parties"):
             # Get single party
             try:
@@ -90,11 +139,13 @@ class APIClient:
         # Scoring history
         if "/scoring/history" in endpoint:
             # Return dummy history
-            return [
-                {"date": "2023-01-01", "score": 750},
-                {"date": "2023-06-01", "score": 780},
-                {"date": "2023-12-01", "score": 850}
-            ]
+            return {
+                "scores": [
+                    {"computed_at": "2023-01-01T10:00:00", "score": 750},
+                    {"computed_at": "2023-06-01T10:00:00", "score": 780},
+                    {"computed_at": "2023-12-01T10:00:00", "score": 850}
+                ]
+            }
             
         return {"error": "Mock endpoint not implemented"}
 

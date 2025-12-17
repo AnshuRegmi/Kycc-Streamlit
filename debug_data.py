@@ -1,47 +1,40 @@
 import sys
 import os
-import json
 
 # Add frontend directory to path
 sys.path.append(os.path.join(os.getcwd(), 'frontend'))
 
-print(f"Current Working Directory: {os.getcwd()}")
-print(f"Checking for sampleData.json in: {os.path.join(os.getcwd(), 'frontend', 'sampleData.json')}")
-
-if os.path.exists(os.path.join(os.getcwd(), 'frontend', 'sampleData.json')):
-    print("sampleData.json FOUND")
-    try:
-        with open(os.path.join(os.getcwd(), 'frontend', 'sampleData.json'), 'r') as f:
-            content = json.load(f)
-            print("Successfully loaded JSON content.")
-            print(f"Keys: {list(content.keys())}")
-            if 'parties' in content:
-                print(f"Parties count: {len(content['parties'])}")
-                print(f"First party: {content['parties'][0]}")
-    except Exception as e:
-        print(f"Error reading JSON: {e}")
-
-    if 'networkGraph' in content:
-        print(f"networkGraph type: {type(content['networkGraph'])}")
-        if isinstance(content['networkGraph'], list) and len(content['networkGraph']) > 0:
-            print(f"First element in networkGraph: {content['networkGraph'][0]} (Type: {type(content['networkGraph'][0])})")
-        elif isinstance(content['networkGraph'], dict):
-             print(f"networkGraph keys: {list(content['networkGraph'].keys())}")
-    else:
-        print("networkGraph key NOT found")
-else:
-    print("sampleData.json NOT FOUND")
-
-print("\n--- Testing mock_data.py ---")
+print("\n--- Testing API Client ---")
 try:
-    from mock_data import MOCK_DATA
-    print(f"Mock Data Keys: {list(MOCK_DATA.keys())}")
-    print(f"Parties loaded in MOCK_DATA: {len(MOCK_DATA.get('parties', []))}")
-    if len(MOCK_DATA.get('parties', [])) > 0:
-        print(f"First Party Name: {MOCK_DATA['parties'][0].get('name')}")
-        if MOCK_DATA['parties'][0].get('name') == "Global Electronics Ltd": # This is the fallback data
-            print("WARNING: It seems to be using FALLBACK data, not sampleData.json")
+    from api_client import api_client
+    
+    # Test Party Details
+    print("\nTesting get_party_with_credit_score(1)...")
+    data = api_client.get_party_with_credit_score(1)
+    print(f"Result keys: {list(data.keys())}")
+    if "party" in data and "credit_score" in data:
+        print("SUCCESS: Returned composite object with 'party' and 'credit_score'")
+        print(f"Party Name: {data['party'].get('name')}")
+        print(f"Credit Score: {data['credit_score'].get('score')}")
     else:
-        print("No parties in MOCK_DATA")
+        print(f"FAILURE: Unexpected structure: {data}")
+
+    # Test Network
+    print("\nTesting get_party_network(1)...")
+    net = api_client.get_party_network(1)
+    if "error" in net:
+        print(f"FAILURE: {net['error']}")
+    else:
+        print(f"Network Result keys: {list(net.keys())}")
+        if "root_party" in net and "nodes" in net and "edges" in net:
+            print("SUCCESS: Returned 'root_party', 'nodes', and 'edges'")
+            print(f"Root Party: {net['root_party'].get('name')}")
+            print(f"Nodes count: {len(net['nodes'])}")
+            print(f"Edges count: {len(net['edges'])}")
+        else:
+            print(f"FAILURE: Missing keys. Got: {list(net.keys())}")
+
 except Exception as e:
-    print(f"Error importing mock_data: {e}")
+    print(f"Error testing API client: {e}")
+    import traceback
+    traceback.print_exc()

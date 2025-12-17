@@ -229,93 +229,115 @@ def render_party_network(party_id: int, direction: str, depth: int, show_both: b
 
 
 def render_network_visualization(root_party: Dict, nodes: List[Dict], edges: List[Dict]):
-    """Render the network graph visualization using Streamlit-native components (Tree/Hierarchical)."""
+    """Render the network graph visualization using Streamlit Flow (React Flow wrapper)."""
     
     st.subheader("Network Visualization")
     
     try:
-        # Try to use streamlit-agraph if available
-        from streamlit_agraph import agraph, Node, Edge, Config
+        from streamlit_flow import streamlit_flow
+        from streamlit_flow.elements import StreamlitFlowNode, StreamlitFlowEdge
+        from streamlit_flow.layouts import TreeLayout
         
-        # Create nodes
-        graph_nodes = []
+        # Create Nodes
+        flow_nodes = []
         
-        # Add root node (highlighted)
-        root_id = root_party.get("id")
+        # Root Node
+        root_id = str(root_party.get("id"))
         root_name = root_party.get("name", f"Party {root_id}")
-        root_color = "#FF4444"
         
-        graph_nodes.append(Node(
-            id=str(root_id),
-            label=root_name,
-            size=40,
-            color=root_color,
-            shape="box"  # Box shape for chart look
+        flow_nodes.append(StreamlitFlowNode(
+            id=root_id,
+            pos=(0, 0),
+            data={'content': f"ROOT: {root_name}"},
+            type="default",
+            style={
+                'background': '#FFEEEE',
+                'border': '2px solid #FF4444', 
+                'color': '#333',
+                'width': 200,
+                'padding': '10px',
+                'borderRadius': '5px',
+                'fontWeight': 'bold'
+            },
+            source_position='bottom',
+            target_position='top',
+            draggable=True
         ))
         
-        # Add other nodes
+        # Other Nodes
         for node in nodes:
-            node_id = node.get("id")
+            node_id = str(node.get("id"))
             if node_id == root_id:
                 continue
             
-            # Mandatorily use name
             name = node.get("name", f"Party {node_id}")
-            party_type = node.get("party_type", "").lower()
-            color = PARTY_TYPE_COLORS.get(party_type, "#888888")
+            party_type = node.get("party_type", "Unknown").title()
             
-            graph_nodes.append(Node(
-                id=str(node_id),
-                label=name,  # Mandatory Name
-                size=25,
-                color=color,
-                shape="box"  # Box shape for chart look
+            # Color based on type
+            type_key = node.get("party_type", "").lower()
+            border_color = PARTY_TYPE_COLORS.get(type_key, "#888888")
+            
+            flow_nodes.append(StreamlitFlowNode(
+                id=node_id,
+                pos=(0, 0),
+                data={'content': f"{name}\n({party_type})"},
+                type="default",
+                style={
+                    'background': '#FFFFFF',
+                    'border': f'2px solid {border_color}',
+                    'color': '#333',
+                    'width': 180,
+                    'padding': '10px',
+                    'borderRadius': '5px'
+                },
+                source_position='bottom',
+                target_position='top',
+                draggable=True
             ))
-        
-        # Create edges
-        graph_edges = []
+            
+        # Create Edges
+        flow_edges = []
         for edge in edges:
-            rel_type = edge.get("relationship_type", "Connects").replace("_", " ")
-            label = RELATIONSHIP_LABELS.get(edge.get("relationship_type"), rel_type)
+            # Handle various key formats for source/target
+            src = str(edge.get("from_party_id") or edge.get("source_party_id") or edge.get("source") or edge.get("from"))
+            dst = str(edge.get("to_party_id") or edge.get("target_party_id") or edge.get("target") or edge.get("to"))
             
-            graph_edges.append(Edge(
-                source=str(edge.get("from_party_id")),
-                target=str(edge.get("to_party_id")),
-                label=label,
-                color="#666666"
-            ))
-        
-        # Config (Hierarchical Tree)
-        config = Config(
-            width=800,
-            height=600,
-            directed=True,
-            physics=False,  # Disable physics for stable tree
-            hierarchical=True,
-            layout={
-                "hierarchical": {
-                    "enabled": True,
-                    "levelSeparation": 150,
-                    "nodeSpacing": 150,
-                    "treeSpacing": 200,
-                    "blockShifting": True,
-                    "edgeMinimization": True,
-                    "parentCentralization": True,
-                    "direction": "UD",        # Up-Down layout
-                    "sortMethod": "directed"  # Sort by direction
+            if src == "None" or dst == "None":
+                continue
+                
+            edge_id = f"e_{src}-{dst}"
+            
+            flow_edges.append(StreamlitFlowEdge(
+                id=edge_id,
+                source=src,
+                target=dst,
+                edge_type="smoothstep",
+                animated=True,
+                marker_end={"type": "arrowclosed"},
+                style={
+                    'stroke': '#555',
+                    'strokeWidth': 2
                 }
-            },
-            nodeHighlightBehavior=True,
-            highlightColor="#F7A7A6",
-            collapsible=True,
+            ))
+            
+        # Create State
+        from streamlit_flow.state import StreamlitFlowState
+        state = StreamlitFlowState(flow_nodes, flow_edges)
+
+        # Render Flow with Tree Layout
+        streamlit_flow(
+            state=state,
+            layout=TreeLayout(direction='down'),
+            fit_view=True,
+            height=600,
+            key=f"network_{root_id}"
         )
         
-        # Render graph
-        return_value = agraph(nodes=graph_nodes, edges=graph_edges, config=config)
-        
     except ImportError:
-        # Fallback to text-based visualization
-        st.warning("For better visualization, install `streamlit-agraph`: `pip install streamlit-agraph`")
+        st.error("`streamlit-flow-component` not found. Please install: `pip install streamlit-flow-component`")
+        render_text_based_network(root_party, nodes, edges)
+    except Exception as e:
+        st.error(f"Error rendering React Flow: {e}")
         render_text_based_network(root_party, nodes, edges)
 
 
